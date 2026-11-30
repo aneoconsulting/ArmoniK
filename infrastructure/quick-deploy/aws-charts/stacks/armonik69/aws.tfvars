@@ -45,9 +45,37 @@ object_storage = {
 #   }
 # }
 
-# Sizing of the stack, merged last over values/armonik.yaml
-# armonik_values = [<<-EOT
-#   control-plane:
-#     replicas: 3
-#   EOT
-# ]
+# Merged last over values/armonik.yaml. Temporary: Core images built from the local Core branch
+# dw/s3-express-headbucket (HeadBucket instead of the bucket ACL, which directory buckets reject; -meters adds the
+# Npgsql, ASP.NET Core, Kestrel and runtime metrics), pushed by hand to
+# the ECR repositories armonik69/dev/*, outside Terraform. The control plane image also runs the events plane. The
+# chart fills the unset fields of the init and metrics exporter images from the control plane and agent ones, so
+# they are all set here.
+armonik_values = [<<-EOT
+  control-plane:
+    image:
+      registry: 125796369274.dkr.ecr.eu-west-3.amazonaws.com
+      repository: armonik69/dev/armonik_control
+      tag: 0.41.6-headbucket-meters
+    init:
+      image:
+        registry: 125796369274.dkr.ecr.eu-west-3.amazonaws.com
+        repository: armonik69/dev/armonik_control
+        tag: 0.41.6-headbucket
+    metricsExporter:
+      image:
+        tag: 0.41.5
+  compute-plane:
+    init:
+      image:
+        registry: 125796369274.dkr.ecr.eu-west-3.amazonaws.com
+        repository: armonik69/dev/armonik_control
+        tag: 0.41.6-headbucket
+    partitionCommon:
+      agent:
+        image:
+          registry: 125796369274.dkr.ecr.eu-west-3.amazonaws.com
+          repository: armonik69/dev/armonik_pollingagent
+          tag: 0.41.6-headbucket-meters
+  EOT
+]

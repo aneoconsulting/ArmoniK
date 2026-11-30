@@ -13,12 +13,10 @@ data:
   {{ base $path }}: |-
 {{ $.Files.Get $path
   | replace "__NAMESPACE__" $.Release.Namespace
-  | replace "__OPERATORS_NAMESPACE__" $.Values.operatorsNamespace
-  | replace "__AURORA_CLUSTER__" $.Values.aurora.cluster
+  | replace "__REGION__" $.Values.region
   | replace "__AURORA_INSTANCE__" $.Values.aurora.instance
   | replace "__PROXY__" $.Values.aurora.proxy
   | replace "__QUEUE_PREFIX__" $.Values.queuePrefix
   | replace "__BUCKET__" $.Values.bucket
-  | replace "__DATABASE__" $.Values.postgresql.database
   | indent 4 }}
 {{- end }}

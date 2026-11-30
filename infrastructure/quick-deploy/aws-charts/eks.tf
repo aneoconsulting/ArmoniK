@@ -84,12 +84,15 @@ module "eks" {
 module "cilium" {
   source = "git::https://github.com/aneoconsulting/ArmoniK.Infra.git//kubernetes/aws/cilium?ref=dw/aws-charts-modules"
 
-  cluster_name           = module.eks.cluster_name
-  cluster_endpoint       = module.eks.cluster_endpoint
-  native_routing_cidr    = var.vpc.cidr
-  chart_version          = var.versions.cilium
-  image_registry         = local.registries.quay
-  operator_node_selector = local.system_selector
+  cluster_name        = module.eks.cluster_name
+  cluster_endpoint    = module.eks.cluster_endpoint
+  native_routing_cidr = var.vpc.cidr
+  chart_version       = var.versions.cilium
+  image_registry      = local.registries.quay
+  node_selector       = local.system_selector
+  tolerations         = local.system_tolerations
+  # The web UI of the flows, behind the relay: kubectl -n kube-system port-forward svc/hubble-ui 12000:80
+  hubble = { ui = true }
 
   tags = local.tags
 }
@@ -106,11 +109,19 @@ resource "aws_vpc_security_group_ingress_rule" "nodes_icmp" {
   tags                         = local.tags
 }
 
-# The system nodes running: what schedules pods on them waits for this, rather than for the whole eks module
+# The system nodes running with their pod network: Cilium removes the agent-not-ready taint once its agent is ready on
+# a node, and the pods of the releases waiting for this stay Pending until then, past the Helm timeout of 5 minutes on a
+# new cluster. What schedules pods on them waits for this, rather than for the whole eks module.
+# egress: the route through the NAT gateway, which the controllers need to call the AWS APIs. Destroyed only after what
+# waits for this: otherwise the destroy removes it in parallel with the armonik release, and the load balancer
+# controller, cut from the EC2 API, can no longer delete the security group of the NLB (finalizer of the ingress
+# Service, the release never uninstalls).
 resource "terraform_data" "system_nodes" {
   input = {
     cluster_name = module.eks.cluster_name
     node_group   = module.eks.eks_managed_node_groups["system"].node_group_id
+    network      = module.cilium.status
+    egress       = concat(module.vpc.this.private_nat_gateway_route_ids, [module.vpc.this.public_internet_gateway_route_id])
   }
 }
 
@@ -199,8 +210,21 @@ resource "helm_release" "aws_load_balancer_controller" {
     image        = { repository = "${local.registries.ecrPublic}/eks/aws-load-balancer-controller" }
     nodeSelector = local.system_selector
     tolerations  = local.system_tolerations
+    # Its webhook makes the controller the default for the Services of type LoadBalancer, and rejects the creation of
+    # every Service while no controller pod serves it (failurePolicy Fail): the Services of the other releases (Cilium,
+    # Karpenter) then fail whenever the controller is not running yet. The ingress Service names the controller
+    # itself (aws-load-balancer-type: external in values/armonik.yaml), so the webhook is of no use here.
+    enableServiceMutatorWebhook = false
   })]
   wait = true
+
+  # Exception to the rule of never depending on a whole module, deliberate: the module attaches the controller policy
+  # in a resource none of its outputs references, so without this a destroy detaches it first, in parallel, while the
+  # controller still has the NLB of the ingress Service to delete (finalizer service.k8s.aws/resources); the Service,
+  # the armonik release and the destroy then wait forever. The whole module makes the controller start with its
+  # permissions and keep them until it is uninstalled, after the armonik release (gate platform). Only this resource
+  # waits on the module, so no data source of the module is deferred.
+  depends_on = [module.aws_load_balancer_controller_identity]
 }
 
 # Resource metrics API: the KEDA cpu triggers of the control plane Deployments (values/armonik.yaml) read the pods' CPU
@@ -217,4 +241,7 @@ resource "helm_release" "metrics_server" {
     tolerations  = local.system_tolerations
   })]
   wait = true
+
+  # Nothing of the nodes in its values: its pods need the system nodes and their network
+  depends_on = [terraform_data.system_nodes]
 }

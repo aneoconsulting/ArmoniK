@@ -240,7 +240,7 @@ variable "armonik_values" {
 }
 
 variable "bench_monitoring" {
-  description = "Deploy the bench monitoring (bench-monitoring.tf): Grafana folder Bench over CloudWatch, postgres_exporter and SQL, S3 request metrics"
+  description = "Deploy the bench monitoring (bench-monitoring.tf): Grafana folder Bench over CloudWatch and Prometheus, S3 request metrics"
   type        = bool
   default     = true
 }

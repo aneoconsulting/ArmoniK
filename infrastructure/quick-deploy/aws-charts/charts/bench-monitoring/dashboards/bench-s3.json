@@ -1,0 +1,357 @@
+{
+  "uid": "armonik-bench-s3",
+  "title": "Bench - S3",
+  "description": "Bucket of the payloads and results (S3 request metrics, CloudWatch: 1 point per minute, a few minutes late).",
+  "tags": [
+    "armonik",
+    "bench"
+  ],
+  "timezone": "utc",
+  "schemaVersion": 39,
+  "editable": true,
+  "refresh": "30s",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "templating": {
+    "list": []
+  },
+  "annotations": {
+    "list": [
+      {
+        "name": "Bench steps",
+        "enable": true,
+        "iconColor": "rgba(0, 150, 255, 0.6)",
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "target": {
+          "type": "tags",
+          "tags": [
+            "bench"
+          ],
+          "matchAny": true,
+          "limit": 200
+        }
+      }
+    ]
+  },
+  "links": [],
+  "panels": [
+    {
+      "type": "timeseries",
+      "title": "Requests/s by type",
+      "id": 2,
+      "datasource": {
+        "type": "cloudwatch",
+        "uid": "cloudwatch"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "queryMode": "Metrics",
+          "metricQueryType": 0,
+          "metricEditorMode": 1,
+          "expression": "SEARCH('{AWS/S3,BucketName,FilterId} MetricName=\"GetRequests\" BucketName=\"__BUCKET__\" FilterId=\"EntireBucket\"', 'Sum', 60) / 60",
+          "id": "",
+          "region": "default",
+          "label": "Get",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "refId": "A"
+        },
+        {
+          "queryMode": "Metrics",
+          "metricQueryType": 0,
+          "metricEditorMode": 1,
+          "expression": "SEARCH('{AWS/S3,BucketName,FilterId} MetricName=\"PutRequests\" BucketName=\"__BUCKET__\" FilterId=\"EntireBucket\"', 'Sum', 60) / 60",
+          "id": "",
+          "region": "default",
+          "label": "Put",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "refId": "B"
+        },
+        {
+          "queryMode": "Metrics",
+          "metricQueryType": 0,
+          "metricEditorMode": 1,
+          "expression": "SEARCH('{AWS/S3,BucketName,FilterId} MetricName=\"HeadRequests\" BucketName=\"__BUCKET__\" FilterId=\"EntireBucket\"', 'Sum', 60) / 60",
+          "id": "",
+          "region": "default",
+          "label": "Head",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "refId": "C"
+        },
+        {
+          "queryMode": "Metrics",
+          "metricQueryType": 0,
+          "metricEditorMode": 1,
+          "expression": "SEARCH('{AWS/S3,BucketName,FilterId} MetricName=\"DeleteRequests\" BucketName=\"__BUCKET__\" FilterId=\"EntireBucket\"', 'Sum', 60) / 60",
+          "id": "",
+          "region": "default",
+          "label": "Delete",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "refId": "D"
+        },
+        {
+          "queryMode": "Metrics",
+          "metricQueryType": 0,
+          "metricEditorMode": 1,
+          "expression": "SEARCH('{AWS/S3,BucketName,FilterId} MetricName=\"ListRequests\" BucketName=\"__BUCKET__\" FilterId=\"EntireBucket\"', 'Sum', 60) / 60",
+          "id": "",
+          "region": "default",
+          "label": "List",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "refId": "E"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "description": "About 2 writes per task: its payload and its result"
+    },
+    {
+      "type": "timeseries",
+      "title": "Latency",
+      "id": 3,
+      "datasource": {
+        "type": "cloudwatch",
+        "uid": "cloudwatch"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "queryMode": "Metrics",
+          "metricQueryType": 0,
+          "metricEditorMode": 1,
+          "expression": "SEARCH('{AWS/S3,BucketName,FilterId} MetricName=\"FirstByteLatency\" BucketName=\"__BUCKET__\" FilterId=\"EntireBucket\"', 'p50', 60)",
+          "id": "",
+          "region": "default",
+          "label": "first byte p50",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "refId": "A"
+        },
+        {
+          "queryMode": "Metrics",
+          "metricQueryType": 0,
+          "metricEditorMode": 1,
+          "expression": "SEARCH('{AWS/S3,BucketName,FilterId} MetricName=\"FirstByteLatency\" BucketName=\"__BUCKET__\" FilterId=\"EntireBucket\"', 'p99', 60)",
+          "id": "",
+          "region": "default",
+          "label": "first byte p99",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "refId": "B"
+        },
+        {
+          "queryMode": "Metrics",
+          "metricQueryType": 0,
+          "metricEditorMode": 1,
+          "expression": "SEARCH('{AWS/S3,BucketName,FilterId} MetricName=\"TotalRequestLatency\" BucketName=\"__BUCKET__\" FilterId=\"EntireBucket\"', 'p50', 60)",
+          "id": "",
+          "region": "default",
+          "label": "total p50",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "refId": "C"
+        },
+        {
+          "queryMode": "Metrics",
+          "metricQueryType": 0,
+          "metricEditorMode": 1,
+          "expression": "SEARCH('{AWS/S3,BucketName,FilterId} MetricName=\"TotalRequestLatency\" BucketName=\"__BUCKET__\" FilterId=\"EntireBucket\"', 'p99', 60)",
+          "id": "",
+          "region": "default",
+          "label": "total p99",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "refId": "D"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "description": "Measured by S3, without the network to the client"
+    },
+    {
+      "type": "timeseries",
+      "title": "Errors/s",
+      "id": 4,
+      "datasource": {
+        "type": "cloudwatch",
+        "uid": "cloudwatch"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "queryMode": "Metrics",
+          "metricQueryType": 0,
+          "metricEditorMode": 1,
+          "expression": "SEARCH('{AWS/S3,BucketName,FilterId} MetricName=\"4xxErrors\" BucketName=\"__BUCKET__\" FilterId=\"EntireBucket\"', 'Sum', 60) / 60",
+          "id": "",
+          "region": "default",
+          "label": "4xx",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "refId": "A"
+        },
+        {
+          "queryMode": "Metrics",
+          "metricQueryType": 0,
+          "metricEditorMode": 1,
+          "expression": "SEARCH('{AWS/S3,BucketName,FilterId} MetricName=\"5xxErrors\" BucketName=\"__BUCKET__\" FilterId=\"EntireBucket\"', 'Sum', 60) / 60",
+          "id": "",
+          "region": "default",
+          "label": "5xx",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "refId": "B"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "description": "5xx: mostly 503 SlowDown while S3 adapts to the load. 4xx: missing objects, denied access"
+    },
+    {
+      "type": "timeseries",
+      "title": "Bytes/s",
+      "id": 5,
+      "datasource": {
+        "type": "cloudwatch",
+        "uid": "cloudwatch"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "queryMode": "Metrics",
+          "metricQueryType": 0,
+          "metricEditorMode": 1,
+          "expression": "SEARCH('{AWS/S3,BucketName,FilterId} MetricName=\"BytesDownloaded\" BucketName=\"__BUCKET__\" FilterId=\"EntireBucket\"', 'Sum', 60) / 60",
+          "id": "",
+          "region": "default",
+          "label": "read",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "refId": "A"
+        },
+        {
+          "queryMode": "Metrics",
+          "metricQueryType": 0,
+          "metricEditorMode": 1,
+          "expression": "SEARCH('{AWS/S3,BucketName,FilterId} MetricName=\"BytesUploaded\" BucketName=\"__BUCKET__\" FilterId=\"EntireBucket\"', 'Sum', 60) / 60",
+          "id": "",
+          "region": "default",
+          "label": "written",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "refId": "B"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Bps"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    }
+  ]
+}

@@ -12,7 +12,7 @@ One Terraform stack: the AWS resources through the ArmoniK.Infra modules, then A
 | Storage | Aurora PostgreSQL 18, provisioned or Serverless v2 (optional RDS Proxy), S3 or S3 Express One Zone (`object_storage`), SQS |
 | ArmoniK | chart of Infra #450, Core 0.41.5, GetEvents on a control plane Deployment of its own, Prometheus, Grafana, Seq |
 | Partitions | `htcmock` (scale to zero) and those of the stack |
-| Bench monitoring | Grafana folder Bench (run, compute, PostgreSQL, tasks, SQS and S3, network) over CloudWatch, postgres_exporter and SQL; `bench_monitoring = false` removes it |
+| Bench monitoring | Grafana folder Bench (ArmoniK, PostgreSQL, SQS, S3) over CloudWatch and Prometheus, no query on the database; `bench_monitoring = false` removes it |
 
 The dashboards are generated: edit `charts/bench-monitoring/dashboards/gen.py`, then
 `python3 charts/bench-monitoring/dashboards/gen.py` and apply.

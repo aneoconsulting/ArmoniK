@@ -1,0 +1,627 @@
+{
+  "uid": "armonik-bench-armonik",
+  "title": "Bench - ArmoniK",
+  "description": "Tasks of a partition, phases of a task in the agent, control planes and nodes. The managed services are in the PostgreSQL, SQS and S3 dashboards.",
+  "tags": [
+    "armonik",
+    "bench"
+  ],
+  "timezone": "utc",
+  "schemaVersion": 39,
+  "editable": true,
+  "refresh": "30s",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "partition",
+        "label": "Partition",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "PBFA97CFB590B2093"
+        },
+        "query": {
+          "query": "label_values(kube_deployment_spec_replicas{namespace=\"__NAMESPACE__\",deployment=~\"armonik-compute-plane-.+\"}, deployment)",
+          "refId": "partition"
+        },
+        "regex": "/armonik-compute-plane-(.+)/",
+        "refresh": 2,
+        "sort": 1,
+        "current": {
+          "text": "htcmock",
+          "value": "htcmock"
+        }
+      }
+    ]
+  },
+  "annotations": {
+    "list": [
+      {
+        "name": "Bench steps",
+        "enable": true,
+        "iconColor": "rgba(0, 150, 255, 0.6)",
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "target": {
+          "type": "tags",
+          "tags": [
+            "bench"
+          ],
+          "matchAny": true,
+          "limit": 200
+        }
+      }
+    ]
+  },
+  "links": [],
+  "panels": [
+    {
+      "type": "stat",
+      "title": "Completed tasks/s",
+      "id": 2,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "PBFA97CFB590B2093"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "expr": "sum(armonik:task_phase_milliseconds_count:rate1m{partition=\"$partition\",phase=\"PostProcessing\"})",
+          "legendFormat": "__auto",
+          "range": true,
+          "instant": false,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "PBFA97CFB590B2093"
+          },
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        },
+        "overrides": []
+      },
+      "options": {},
+      "description": "Tasks through the post-processing of an agent of the partition"
+    },
+    {
+      "type": "stat",
+      "title": "Waiting tasks",
+      "id": 3,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "PBFA97CFB590B2093"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "expr": "sum({__name__=\"armonik_${partition}_tasks_queued\"}) + sum({__name__=\"armonik_${partition}_tasks_dispatched\"})",
+          "legendFormat": "__auto",
+          "range": true,
+          "instant": false,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "PBFA97CFB590B2093"
+          },
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {},
+      "description": "Queued and dispatched (taken by an agent, not started): growing through a step, the platform does not keep up"
+    },
+    {
+      "type": "stat",
+      "title": "Busy agents",
+      "id": 4,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "PBFA97CFB590B2093"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "expr": "sum({__name__=\"armonik_${partition}_tasks_processing\"}) / sum(kube_deployment_status_replicas_available{namespace=\"__NAMESPACE__\",deployment=\"armonik-compute-plane-$partition\"})",
+          "legendFormat": "__auto",
+          "range": true,
+          "instant": false,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "PBFA97CFB590B2093"
+          },
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "type": "stat",
+      "title": "Workers nodes",
+      "id": 5,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "PBFA97CFB590B2093"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "expr": "count(kube_node_labels{label_karpenter_sh_nodepool=\"workers\"}) or vector(0)",
+          "legendFormat": "__auto",
+          "range": true,
+          "instant": false,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "PBFA97CFB590B2093"
+          },
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "type": "timeseries",
+      "title": "Submitted and completed tasks/s",
+      "id": 6,
+      "datasource": {
+        "type": "datasource",
+        "uid": "-- Mixed --"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "sum(armonik:task_phase_milliseconds_count:rate1m{partition=\"$partition\",phase=\"PostProcessing\"})",
+          "legendFormat": "completed",
+          "range": true,
+          "instant": false,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "PBFA97CFB590B2093"
+          },
+          "refId": "A"
+        },
+        {
+          "queryMode": "Metrics",
+          "metricQueryType": 0,
+          "metricEditorMode": 1,
+          "expression": "SUM(SEARCH('{AWS/SQS,QueueName} MetricName=\"NumberOfMessagesSent\" QueueName=__QUEUE_PREFIX__', 'Sum', 60)) / 60",
+          "id": "",
+          "region": "default",
+          "label": "submitted (SQS, 1 point/min)",
+          "datasource": {
+            "type": "cloudwatch",
+            "uid": "cloudwatch"
+          },
+          "refId": "B"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "description": "Submitted: messages sent to the queues of the stack, one per task (CloudWatch, a few minutes late)"
+    },
+    {
+      "type": "timeseries",
+      "title": "Tasks of the partition",
+      "id": 7,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "PBFA97CFB590B2093"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "sum({__name__=\"armonik_${partition}_tasks_queued\"})",
+          "legendFormat": "queued",
+          "range": true,
+          "instant": false,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "PBFA97CFB590B2093"
+          },
+          "refId": "A"
+        },
+        {
+          "expr": "sum({__name__=\"armonik_${partition}_tasks_dispatched\"})",
+          "legendFormat": "dispatched",
+          "range": true,
+          "instant": false,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "PBFA97CFB590B2093"
+          },
+          "refId": "B"
+        },
+        {
+          "expr": "sum({__name__=\"armonik_${partition}_tasks_processing\"})",
+          "legendFormat": "processing",
+          "range": true,
+          "instant": false,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "PBFA97CFB590B2093"
+          },
+          "refId": "C"
+        },
+        {
+          "expr": "sum(kube_deployment_status_replicas_available{namespace=\"__NAMESPACE__\",deployment=\"armonik-compute-plane-$partition\"})",
+          "legendFormat": "agents",
+          "range": true,
+          "instant": false,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "PBFA97CFB590B2093"
+          },
+          "refId": "D"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "description": "Core metrics exporter. Processing at the agents line: every agent busy"
+    },
+    {
+      "type": "timeseries",
+      "title": "Mean duration per phase (ms per task)",
+      "id": 8,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "PBFA97CFB590B2093"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "armonik:task_phase_milliseconds_sum:rate1m{partition=\"$partition\"} / armonik:task_phase_milliseconds_count:rate1m{partition=\"$partition\"}",
+          "legendFormat": "{{phase}}",
+          "range": true,
+          "instant": false,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "PBFA97CFB590B2093"
+          },
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "description": "AcquireTask: from the message to the task acquired. ExecuteTask includes RequestExecution, the worker's part. PostProcessing: results and subtasks created, task ended. DisposeAsync: task released, message deleted"
+    },
+    {
+      "type": "timeseries",
+      "title": "Post-processing duration (ms)",
+      "id": 9,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "PBFA97CFB590B2093"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 12,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.5, sum by (le) (armonik:task_phase_milliseconds_bucket:rate1m{partition=\"$partition\",phase=\"PostProcessing\"}))",
+          "legendFormat": "p50",
+          "range": true,
+          "instant": false,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "PBFA97CFB590B2093"
+          },
+          "refId": "A"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum by (le) (armonik:task_phase_milliseconds_bucket:rate1m{partition=\"$partition\",phase=\"PostProcessing\"}))",
+          "legendFormat": "p95",
+          "range": true,
+          "instant": false,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "PBFA97CFB590B2093"
+          },
+          "refId": "B"
+        },
+        {
+          "expr": "histogram_quantile(0.99, sum by (le) (armonik:task_phase_milliseconds_bucket:rate1m{partition=\"$partition\",phase=\"PostProcessing\"}))",
+          "legendFormat": "p99",
+          "range": true,
+          "instant": false,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "PBFA97CFB590B2093"
+          },
+          "refId": "C"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "description": "Results and subtasks created in the database and the object storage, task ended. Interpolated in the buckets of Core (5, 10, 25, 50, 75, 100, 250, 500, 750 ms, 1 s...)"
+    },
+    {
+      "type": "timeseries",
+      "title": "Control planes: replicas and CPU",
+      "id": 10,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "PBFA97CFB590B2093"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "sum by (deployment) (kube_deployment_status_replicas_available{namespace=\"__NAMESPACE__\",deployment=~\"armonik-control-plane(-events)?\"})",
+          "legendFormat": "{{deployment}} replicas",
+          "range": true,
+          "instant": false,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "PBFA97CFB590B2093"
+          },
+          "refId": "A"
+        },
+        {
+          "expr": "sum by (plane) (label_replace(label_replace(label_replace(rate(container_cpu_usage_seconds_total{namespace=\"__NAMESPACE__\",pod=~\"armonik-control-plane-(events-)?[a-z0-9]+-[a-z0-9]+\",container=\"control-plane\"}[1m]), \"plane\", \"main\", \"pod\", \"armonik-control-plane-[a-z0-9]+-[a-z0-9]+\"), \"plane\", \"events\", \"pod\", \"armonik-control-plane-events-.+\"), \"plane\", \"agents\", \"pod\", \"armonik-compute-plane-.+\")) / sum by (plane) (label_replace(label_replace(label_replace(kube_pod_container_resource_requests{namespace=\"__NAMESPACE__\",pod=~\"armonik-control-plane-(events-)?[a-z0-9]+-[a-z0-9]+\",container=\"control-plane\",resource=\"cpu\"}, \"plane\", \"main\", \"pod\", \"armonik-control-plane-[a-z0-9]+-[a-z0-9]+\"), \"plane\", \"events\", \"pod\", \"armonik-control-plane-events-.+\"), \"plane\", \"agents\", \"pod\", \"armonik-compute-plane-.+\"))",
+          "legendFormat": "{{plane}} CPU / request",
+          "range": true,
+          "instant": false,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "PBFA97CFB590B2093"
+          },
+          "refId": "B"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "main CPU / request"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "events CPU / request"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "description": "The KEDA HPA adds a replica above 70 % of the request"
+    },
+    {
+      "type": "timeseries",
+      "title": "Nodes by Karpenter pool",
+      "id": 11,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "PBFA97CFB590B2093"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 20,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "count by (label_karpenter_sh_nodepool, label_karpenter_sh_capacity_type) (kube_node_labels{label_karpenter_sh_nodepool!=\"\"})",
+          "legendFormat": "{{label_karpenter_sh_nodepool}} {{label_karpenter_sh_capacity_type}}",
+          "range": true,
+          "instant": false,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "PBFA97CFB590B2093"
+          },
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "description": "A drop of the spot workers during a step: interruptions, the step is not valid"
+    },
+    {
+      "type": "timeseries",
+      "title": "Restarts and OOM kills",
+      "id": 12,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "PBFA97CFB590B2093"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 28,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "sum by (container) (increase(kube_pod_container_status_restarts_total{namespace=\"__NAMESPACE__\"}[5m])) > 0",
+          "legendFormat": "{{container}} restarts",
+          "range": true,
+          "instant": false,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "PBFA97CFB590B2093"
+          },
+          "refId": "A"
+        },
+        {
+          "expr": "sum by (container) (kube_pod_container_status_last_terminated_reason{namespace=\"__NAMESPACE__\",reason=\"OOMKilled\"}) > 0",
+          "legendFormat": "{{container}} OOM killed",
+          "range": true,
+          "instant": false,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "PBFA97CFB590B2093"
+          },
+          "refId": "B"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "description": "Containers of the namespace that restarted in the last 5 minutes. Empty is good"
+    }
+  ]
+}
